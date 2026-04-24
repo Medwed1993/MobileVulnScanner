@@ -6,16 +6,12 @@ services:
     container_name: mobsf
     ports:
       - "8000:8000"
-    environment:
-      - MOBSF_API_KEY=d34d6b3c78238605dd4e78dcde15e5dc16cbf499864dc3affdd33e602422c56a
-    volumes:
-      - mobsf_data:/home/mobsf/.MobSF
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000"]
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 60s
+      start_period: 90s
     restart: unless-stopped
 
   # ── External: PostgreSQL 15 ───────────────────────────────────────────────
@@ -58,7 +54,7 @@ services:
       dependency-engine:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -73,12 +69,11 @@ services:
     ports:
       - "8002:8002"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
       interval: 15s
       timeout: 5s
       retries: 3
     restart: unless-stopped
 
 volumes:
-  mobsf_data:
   postgres_data:
