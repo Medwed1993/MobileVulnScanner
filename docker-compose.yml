@@ -1,0 +1,84 @@
+services:
+
+  # ── External: MobSF static analysis ──────────────────────────────────────
+  mobsf:
+    image: opensecurity/mobile-security-framework-mobsf:latest
+    container_name: mobsf
+    ports:
+      - "8000:8000"
+    environment:
+      - MOBSF_API_KEY=d34d6b3c78238605dd4e78dcde15e5dc16cbf499864dc3affdd33e602422c56a
+    volumes:
+      - mobsf_data:/home/mobsf/.MobSF
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  # ── External: PostgreSQL 15 ───────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: scanner
+      POSTGRES_PASSWORD: scanner_secret
+      POSTGRES_DB: mobilevuln
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scanner -d mobilevuln"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Internal: iws-gateway stub (FastAPI orchestration) ───────────────────
+  iws-gateway:
+    build:
+      context: ./services/iws-gateway
+      dockerfile: Dockerfile
+    container_name: iws-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - MOBSF_URL=http://mobsf:8000
+      - MOBSF_API_KEY=d34d6b3c78238605dd4e78dcde15e5dc16cbf499864dc3affdd33e602422c56a
+      - DEPENDENCY_ENGINE_URL=http://dependency-engine:8002
+      - DATABASE_URL=postgresql://scanner:scanner_secret@postgres:5432/mobilevuln
+    depends_on:
+      mobsf:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      dependency-engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # ── Internal: dependency-engine stub (Dynamic Graph GD(ti)) ──────────────
+  dependency-engine:
+    build:
+      context: ./services/dependency-engine
+      dockerfile: Dockerfile
+    container_name: dependency-engine
+    ports:
+      - "8002:8002"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  mobsf_data:
+  postgres_data:
