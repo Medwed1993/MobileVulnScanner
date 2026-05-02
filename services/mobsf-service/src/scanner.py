@@ -7,7 +7,7 @@ class MobSFScanner:
     def __init__(self, server: str, api_key: str) -> None:
         self.server = server.rstrip("/")
         self.api_key = api_key
-        self.headers = {"Authorization": api_key}
+        self.headers = {"Authorization": api_key, "X-Mobsf-Api-Key": api_key}
 
     def upload(self, file_path: str) -> dict:
         multipart = MultipartEncoder(

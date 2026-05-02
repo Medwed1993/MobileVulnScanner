@@ -1,0 +1,31 @@
+# APKs and binaries — never commit copyrighted third-party app artefacts
+*.apk
+*.aab
+*.dex
+*.so
+
+# Pentest output — may contain sensitive findings about real apps
+results/
+reports/
+*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+
+# MobSF / runtime
+*.log
+/tmp/
+.mobsf/
+
+# Local env
+.env
+.env.local
